@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e7edf2">
-<meta name="theme-color" content="#e7edf2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1217" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Consulta de los niveles ganglionares cervicales (Ia a Xb) según el consenso de Grégoire 2014.">
+<meta name="theme-color" content="#e7eef3">
+<meta name="theme-color" content="#e7eef3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10141a" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Atlas orientativo de los niveles ganglionares cervicales según Grégoire 2014.">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,23 +20,21 @@
 <link rel="apple-touch-icon" href="./icons/icon-180.png" sizes="180x180">
 <link rel="stylesheet" href="./styles.css">
 </head>
-<body data-view="niveles">
+<body data-view="vista3d">
 <div class="shell">
 <a class="skip" href="#contenido">Saltar al contenido</a>
-
 <header class="topbar">
   <div class="brand-row">
     <h1>Cerviganglios</h1>
     <p class="tagline">Grégoire 2014</p>
-    <p class="ver" id="ver">v1.1</p>
+    <p class="ver" id="ver">v2.0</p>
     <p class="offline" id="offline">Sin conexión</p>
+    <button type="button" class="info-btn" id="info-open" aria-label="Acerca de, fuentes y licencias">ⓘ</button>
   </div>
-
   <div id="ios-hint" class="ios-hint" hidden>
     <p>En Safari, pulsa <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>.</p>
     <button type="button" id="ios-hint-close">Cerrar</button>
   </div>
-
   <div class="tools">
     <label class="search">
       <span class="vh">Buscar por nivel, estructura o tumor</span>
@@ -46,149 +44,99 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
       </button>
     </label>
-
-    <div class="segment" id="groups" role="radiogroup" aria-label="Grupo de niveles">
-      <button type="button" role="radio" data-group="todos" aria-checked="true" tabindex="0">Todos</button>
-      <button type="button" role="radio" data-group="cuello" aria-checked="false" tabindex="-1">I–VI</button>
-      <button type="button" role="radio" data-group="retro" aria-checked="false" tabindex="-1">VII</button>
-      <button type="button" role="radio" data-group="cara" aria-checked="false" tabindex="-1">VIII–X</button>
-    </div>
-
-    <div class="chips" id="chips" role="radiogroup" aria-label="Niveles"></div>
     <p class="count" id="count" aria-live="polite"></p>
   </div>
 </header>
-
 <main id="contenido">
-  <section class="panel is-on" id="panel-niveles" role="tabpanel" aria-labelledby="tab-niveles">
-    <h2 class="vh">Ficha del nivel</h2>
-    <ul class="legend">
-      <li class="lg-cc">Craneal · Caudal</li>
-      <li class="lg-ap">Anterior · Posterior</li>
-      <li class="lg-lm">Lateral · Medial</li>
-    </ul>
-    <div id="card"></div>
-  </section>
-
-  <section class="panel" id="panel-tabla" role="tabpanel" aria-labelledby="tab-tabla">
-    <h2>Tabla por pares</h2>
-    <p class="lede">Los seis límites, de dos en dos. Respeta la búsqueda y el grupo elegidos en Niveles.</p>
-    <div class="segment" id="pairs" role="radiogroup" aria-label="Par de límites">
-      <button type="button" role="radio" data-pair="cc" aria-checked="true" tabindex="0">Craneal / Caudal</button>
-      <button type="button" role="radio" data-pair="ap" aria-checked="false" tabindex="-1">Ant. / Post.</button>
-      <button type="button" role="radio" data-pair="lm" aria-checked="false" tabindex="-1">Lat. / Medial</button>
-    </div>
-    <div class="table-wrap">
-      <table id="level-table">
-        <caption id="table-caption" class="vh">Craneal y caudal</caption>
-        <thead><tr id="thead-row"></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </div>
-    <p class="fine">Toca un nivel para abrir su tarjeta.</p>
-  </section>
-
-  <section class="panel" id="panel-vista3d" role="tabpanel" aria-labelledby="tab-vista3d">
+  <section class="panel is-on" id="panel-vista3d" role="tabpanel" aria-labelledby="tab-vista3d">
     <h2 class="vh">Esquema tridimensional</h2>
     <div class="stage">
-      <canvas id="neck-canvas" aria-label="Esquema tridimensional del cuello. Arrastra para girar y pellizca para acercar."></canvas>
+      <canvas id="neck-canvas" aria-label="Cuello en tres dimensiones. Un dedo gira, el pellizco acerca y dos dedos desplazan."></canvas>
       <p class="stage-note">Esquema orientativo, no apto para contornear. Límites según Grégoire et al., Radiother Oncol 2014.</p>
-      <p class="stage-fallback" id="neck-fallback" hidden>Este dispositivo no puede mostrar el esquema tridimensional.</p>
+      <p class="stage-fallback" id="neck-fallback" hidden>No se ha podido mostrar el modelo en este dispositivo.</p>
       <div class="stage-dock">
         <div class="neck-chips" id="neck-chips" role="radiogroup" aria-label="Elegir nivel"></div>
         <div class="stage-tools">
-          <button type="button" class="stage-pill" id="neck-refs" aria-pressed="true">Referencias</button>
-          <div class="segment" id="neck-angle" role="radiogroup" aria-label="Orientación">
-            <button type="button" role="radio" data-angle="front" aria-checked="true">Frontal</button>
-            <button type="button" role="radio" data-angle="side" aria-checked="false">Lateral</button>
+          <div class="layer-row" role="group" aria-label="Capas">
+            <button type="button" data-layer="skin" aria-pressed="true">Piel</button>
+            <button type="button" data-layer="muscle" aria-pressed="true">Músculos</button>
+            <button type="button" data-layer="vessel" aria-pressed="true">Vasos</button>
+            <button type="button" data-layer="bone" aria-pressed="true">Huesos</button>
           </div>
-          <button type="button" class="stage-reset" id="neck-reset" aria-label="Volver a la vista inicial">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2"></path><path d="M4.5 4.5V8H8"></path></svg>
-          </button>
+          <div class="view-row">
+            <div class="segment" role="radiogroup" aria-label="Cámara">
+              <button type="button" role="radio" data-viewangle="front" aria-checked="false">Frontal</button>
+              <button type="button" role="radio" data-viewangle="oblique" aria-checked="true">Oblicua</button>
+              <button type="button" role="radio" data-viewangle="side" aria-checked="false">Lateral</button>
+            </div>
+            <button type="button" class="stage-reset" id="neck-reset" aria-label="Restablecer la vista">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2"></path><path d="M4.5 4.5V8H8"></path></svg>
+            </button>
+          </div>
         </div>
       </div>
-      <div class="sheet" id="neck-sheet" aria-hidden="true" role="dialog" aria-modal="false">
-        <div class="sheet-chrome" id="neck-grab">
-          <span class="sheet-grab"></span>
-        </div>
+      <div class="sheet" id="neck-sheet" role="dialog" aria-modal="false" aria-hidden="true">
+        <div class="sheet-chrome" id="neck-grab"><span class="sheet-grab"></span></div>
         <div class="sheet-body" id="neck-sheet-body"></div>
       </div>
     </div>
   </section>
-
-  <section class="panel" id="panel-escalera" role="tabpanel" aria-labelledby="tab-escalera">
-    <h2>Escalera craneocaudal</h2>
-    <p class="lede">Planos de arriba abajo y el cambio de nivel que marca cada uno.</p>
-    <ol class="ladder" id="ladder"></ol>
-    <p class="callout" id="ladder-rule"></p>
-    <h3>Matices</h3>
-    <ul class="notes" id="notes"></ul>
+  <section class="panel" id="panel-limites" role="tabpanel" aria-labelledby="tab-limites">
+    <h2>Límites</h2>
+    <p class="lede">Los seis límites de cada nivel, del Ia al Xb, según las tablas del consenso.</p>
+    <div id="list"></div>
   </section>
-
-  <section class="panel" id="panel-acerca" role="tabpanel" aria-labelledby="tab-acerca">
-    <h2>Acerca de</h2>
-    <p class="lede">Cerviganglios es una consulta para el estudio de los niveles ganglionares de cabeza y cuello, del Ia al Xb. Cada tarjeta reúne los seis límites del consenso de 2014 —craneal, caudal, anterior, posterior, lateral y medial— y los sitios en riesgo.</p>
-    <dl class="facts">
-      <div><dt>Versión</dt><dd>1.1</dd></div>
-      <div><dt>Última actualización</dt><dd>20 de noviembre de 2026</dd></div>
-    </dl>
-
-    <h3>Fuente</h3>
-    <a class="ref" href="https://doi.org/10.1016/j.radonc.2013.10.010" target="_blank" rel="noopener noreferrer">
-      <span>
-        <span class="ref-title">Grégoire V et al. Radiother Oncol 2014;110(1):172-181</span>
-        <span class="ref-doi">doi:10.1016/j.radonc.2013.10.010</span>
-      </span>
-      <span class="ref-go" aria-hidden="true">↗</span>
-    </a>
-    <p class="fine">Artículo en acceso abierto, licencia CC BY-NC-ND 3.0. © 2014 los autores y Elsevier Ireland Ltd. Esta consulta no incluye las figuras ni los cortes del atlas.</p>
-
-    <h3>Aviso</h3>
-    <div class="disclaimer">
-      <p>Material de estudio, de uso libre y sin ánimo de lucro. No sustituye al atlas original, que es el que lleva las imágenes, ni al juicio clínico de quien contornea.</p>
-    </div>
-
-    <h3>Instalar</h3>
-    <ol class="steps">
-      <li><strong>iPhone.</strong> Abre la página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».</li>
-      <li><strong>Android.</strong> En Chrome, abre el menú y elige instalar la aplicación o añadirla a la pantalla de inicio.</li>
-    </ol>
-    <p class="fine">La primera visita guarda la consulta en el teléfono. Después se abre sin conexión. No usa cookies ni analítica; si cierras el aviso de instalación, el navegador solo recuerda eso en este dispositivo.</p>
-  </section>
-
-  <footer class="site-footer">
-    <p>Material de estudio, sin ánimo de lucro. No sustituye al atlas original —con sus imágenes— ni al juicio clínico.</p>
-    <p><a href="https://doi.org/10.1016/j.radonc.2013.10.010" target="_blank" rel="noopener noreferrer">Grégoire V et al. Radiother Oncol 2014;110(1):172-181</a></p>
-    <p>Versión 1.1 · 20 de noviembre de 2026</p>
-  </footer>
 </main>
-
 <nav class="tabbar" role="tablist" aria-label="Secciones">
-  <button type="button" class="tab" id="tab-niveles" role="tab" data-view-btn="niveles" aria-selected="true" aria-controls="panel-niveles" tabindex="0">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"></rect><circle class="fill" cx="12" cy="10" r="1.5"></circle><path d="M8 15.5h8"></path></svg>
-    <span>Niveles</span>
-  </button>
-  <button type="button" class="tab" id="tab-tabla" role="tab" data-view-btn="tabla" aria-selected="false" aria-controls="panel-tabla" tabindex="-1">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"></rect><path d="M3.5 9.5h17M3.5 14.5h17M10 4v16"></path></svg>
-    <span>Tabla</span>
-  </button>
-  <button type="button" class="tab" id="tab-vista3d" role="tab" data-view-btn="vista3d" aria-selected="false" aria-controls="panel-vista3d" tabindex="-1">
+  <button type="button" class="tab" id="tab-vista3d" role="tab" data-view-btn="vista3d" aria-selected="true" aria-controls="panel-vista3d" tabindex="0">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7.2 3.6v7.2L12 17.6 4.8 14V6.8L12 3.2z"></path><path d="M12 10.2V17.6M12 10.2L4.8 6.8M12 10.2l7.2-3.4"></path></svg>
     <span>3D</span>
   </button>
-  <button type="button" class="tab" id="tab-escalera" role="tab" data-view-btn="escalera" aria-selected="false" aria-controls="panel-escalera" tabindex="-1">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.2v3.6M8 14.2v3.6M12 5h7M12 12h7M12 19h7"></path><circle class="fill" cx="8" cy="5" r="1.5"></circle><circle class="fill" cx="8" cy="12" r="1.5"></circle><circle class="fill" cx="8" cy="19" r="1.5"></circle></svg>
-    <span>Escalera</span>
-  </button>
-  <button type="button" class="tab" id="tab-acerca" role="tab" data-view-btn="acerca" aria-selected="false" aria-controls="panel-acerca" tabindex="-1">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 11v5"></path><circle class="fill" cx="12" cy="8" r="0.9"></circle></svg>
-    <span>Acerca</span>
+  <button type="button" class="tab" id="tab-limites" role="tab" data-view-btn="limites" aria-selected="false" aria-controls="panel-limites" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"></rect><path d="M8 8.5h8M8 12h8M8 15.5h5"></path></svg>
+    <span>Límites</span>
   </button>
 </nav>
+<div class="info-sheet" id="info-sheet" role="dialog" aria-modal="false" aria-labelledby="info-title" aria-hidden="true">
+  <div class="info-card">
+    <div class="sheet-chrome" id="info-grab"><span class="sheet-grab"></span></div>
+    <div class="info-body">
+      <h2 id="info-title">Acerca de</h2>
+      <p>Cerviganglios es una consulta para el estudio de los niveles ganglionares de cabeza y cuello. El esquema tridimensional sitúa cada nivel sobre una anatomía de referencia. No sirve para contornear.</p>
+      <dl class="facts">
+        <div><dt>Versión</dt><dd>2.0</dd></div>
+        <div><dt>Última actualización</dt><dd>20 de noviembre de 2026</dd></div>
+      </dl>
+      <h3>Fuente de los límites</h3>
+      <a class="ref" href="https://doi.org/10.1016/j.radonc.2013.10.010" target="_blank" rel="noopener noreferrer">
+        <span>
+          <span class="ref-title">Grégoire V et al. Radiother Oncol 2014;110(1):172-181</span>
+          <span class="ref-doi">doi:10.1016/j.radonc.2013.10.010</span>
+        </span>
+        <span class="ref-go" aria-hidden="true">↗</span>
+      </a>
+      <p class="fine">Artículo en acceso abierto, licencia CC BY-NC-ND 3.0. © 2014 los autores y Elsevier Ireland Ltd. Esta consulta no incluye las figuras ni los cortes del atlas.</p>
+      <h3>Modelo anatómico</h3>
+      <p>Las mallas de huesos, cartílagos, músculos, vasos, glándulas y tráquea proceden de <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (Gauthier Kervyn y colaboradores), una adaptación de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener noreferrer">BodyParts3D</a> del Database Center for Life Science.</p>
+      <ul class="fine-list">
+        <li>BodyParts3D — Database Center for Life Science — <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener noreferrer">CC BY-SA 2.1 Japan</a>.</li>
+        <li>Z-Anatomy — <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
+      </ul>
+      <p class="fine">Esta versión recorta la anatomía a la cabeza y el cuello, simplifica las mallas y añade volúmenes orientativos de los niveles. El modelo derivado se comparte bajo CC BY-SA 4.0. No incluye el oído interno ni el riñón de las distribuciones con licencia no comercial.</p>
+      <h3>Aviso</h3>
+      <div class="disclaimer"><p>Material de estudio, de uso libre y sin ánimo de lucro. No sustituye al atlas original, que es el que lleva las imágenes, ni al juicio clínico de quien contornea.</p></div>
+      <h3>Matices</h3>
+      <ul class="notes" id="notes"></ul>
+      <h3>Escalera craneocaudal</h3>
+      <ol class="ladder" id="ladder"></ol>
+      <p class="callout" id="ladder-rule"></p>
+      <p class="fine">Versión 2.0 · 20 de noviembre de 2026</p>
+      <button type="button" class="sheet-link" id="info-close">Cerrar</button>
+    </div>
+  </div>
 </div>
-<noscript>
-  <p class="noscript">Para ver los niveles hace falta JavaScript. La página no carga nada desde otros sitios.</p>
-</noscript>
+</div>
+<noscript><p class="noscript">Para ver los niveles hace falta JavaScript. La página no carga nada desde otros sitios.</p></noscript>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
