@@ -3,8 +3,11 @@ import {
   Box3,
   Color,
   DirectionalLight,
+  BackSide,
   DoubleSide,
   HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -18,14 +21,15 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 
 const COLORS = {
-  Ia: 0x7eb6d9, Ib: 0x4c93c9, IIa: 0x3c7fba, IIb: 0x245e94,
-  III: 0x2a9b86, IVa: 0x3aaa62, IVb: 0x1d7a49,
-  Va: 0xe09a3a, Vb: 0xc56d28, Vc: 0xa85b24,
-  VIa: 0xd16d8c, VIb: 0xb14e72,
-  VIIa: 0x7d6cbe, VIIb: 0x584491,
-  VIII: 0xd36d6d, IX: 0xe08b52, Xa: 0x9b8470, Xb: 0x6e9476,
+  Ia: 0x1aa3e8, Ib: 0x1d74e0, IIa: 0x0d5bd6, IIb: 0x123f9e,
+  III: 0x0e9a86, IVa: 0x1f9a45, IVb: 0x147533,
+  Va: 0xf0a000, Vb: 0xe06a12, Vc: 0xc44800,
+  VIa: 0xe04578, VIb: 0xc2185b,
+  VIIa: 0x7b4fd4, VIIb: 0x4a2d9a,
+  VIII: 0xe23b3b, IX: 0xf07a28, Xa: 0x8d6e63, Xb: 0x4e8a4e,
 };
 
 const PAIRS = [
@@ -34,11 +38,11 @@ const PAIRS = [
   { id: "lm", axes: [["lateral", "Lateral"], ["medial", "Medial"]] },
 ];
 
-const TARGET = new Vector3(0, 1.475, 0.012);
+const TARGET = new Vector3(0, 1.44, 0.0);
 const VIEWS = {
-  oblique: new Vector3(0.18, 1.53, 0.56),
-  front: new Vector3(0, 1.5, 0.6),
-  side: new Vector3(0.58, 1.5, 0.1),
+  oblique: new Vector3(0.34, 1.5, 0.86),
+  front: new Vector3(0, 1.48, 0.92),
+  side: new Vector3(0.92, 1.46, 0.08),
 };
 
 const HINTS = [
@@ -74,7 +78,7 @@ export function createNeck(panel, { levels, onOpenCard }) {
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(30, 1, 0.02, 8);
+  const camera = new PerspectiveCamera(34, 1, 0.02, 8);
   camera.position.copy(VIEWS.oblique);
 
   let renderer;
@@ -130,6 +134,11 @@ export function createNeck(panel, { levels, onOpenCard }) {
   const byLevel = new Map();
   const byKey = new Map();
   const levelMats = [];
+  const outlineMats = [];
+  const anatomyMats = [];
+  const labels = [];
+  const labelRenderer = new CSS2DRenderer({ element: panel.querySelector("#neck-labels") });
+  labelRenderer.domElement.style.pointerEvents = "none";
   let selected = null;
   let active = false;
   let raf = 0;
@@ -140,7 +149,10 @@ export function createNeck(panel, { levels, onOpenCard }) {
     const common = { roughness: 0.55, metalness: 0.04, envMapIntensity: 0.9 };
     if (layer === "bone") return new MeshPhysicalMaterial({ ...common, color: 0xe8d8c6, roughness: 0.52 });
     if (layer === "cartilage") return new MeshPhysicalMaterial({ ...common, color: 0xf4ecdc, roughness: 0.42 });
-    if (layer === "muscle") return new MeshPhysicalMaterial({ ...common, color: 0x8f3a42, roughness: 0.64, metalness: 0 });
+    if (layer === "muscle") return new MeshPhysicalMaterial({
+      ...common, color: 0x9a3d45, roughness: 0.62, metalness: 0,
+      transparent: true, opacity: 0.36, depthWrite: false,
+    });
     if (layer === "artery") return new MeshPhysicalMaterial({ ...common, color: 0xc42e38, roughness: 0.36, metalness: 0.12 });
     if (layer === "vein") return new MeshPhysicalMaterial({ ...common, color: 0x3a6cbc, roughness: 0.36, metalness: 0.1 });
     if (layer === "gland") return new MeshPhysicalMaterial({ ...common, color: 0xd9a48e, roughness: 0.6, metalness: 0 });
@@ -177,6 +189,7 @@ export function createNeck(panel, { levels, onOpenCard }) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    labelRenderer.setSize(w, h);
   }
   const observer = new ResizeObserver(resize);
 
@@ -189,13 +202,15 @@ export function createNeck(panel, { levels, onOpenCard }) {
       controls.target.lerp(anim.target, k);
       if (camera.position.distanceTo(anim.pos) < 0.004) anim = null;
     }
+    const ease = reduce.matches ? 1 : 0.18;
     for (const mat of levelMats) {
-      const k = reduce.matches ? 1 : 0.18;
-      mat.opacity += (mat.userData.goal - mat.opacity) * k;
-      mat.emissiveIntensity += (mat.userData.goalEmissive - mat.emissiveIntensity) * k;
+      mat.opacity += (mat.userData.goal - mat.opacity) * ease;
+      if ("emissiveIntensity" in mat) mat.emissiveIntensity += (mat.userData.goalEmissive - mat.emissiveIntensity) * ease;
     }
+    for (const mat of outlineMats) mat.opacity += (mat.userData.goal - mat.opacity) * ease;
     controls.update();
     renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
   }
 
   function look(pos, target) {
@@ -211,8 +226,22 @@ export function createNeck(panel, { levels, onOpenCard }) {
     const hot = new Set(members(selected));
     for (const mat of levelMats) {
       const on = !selected || hot.has(mat.userData.levelId);
-      mat.userData.goal = !selected ? 0.42 : on ? 0.72 : 0.06;
-      mat.userData.goalEmissive = !selected ? 0.04 : on ? 0.55 : 0;
+      mat.userData.goal = !selected ? 0.9 : on ? 0.94 : 0.05;
+      mat.userData.goalEmissive = !selected ? 0.22 : on ? 0.75 : 0;
+    }
+    for (const mat of outlineMats) {
+      const on = !selected || hot.has(mat.userData.levelId);
+      mat.userData.goal = !selected ? 0.7 : on ? 1 : 0;
+    }
+    for (const label of labels) {
+      const on = !selected || hot.has(label.id);
+      label.el.style.opacity = on ? "1" : "0";
+    }
+    for (const mat of anatomyMats) {
+      const base = mat.userData.baseOpacity;
+      mat.opacity = selected ? Math.min(base, 0.16) : base;
+      mat.transparent = mat.opacity < 0.98;
+      mat.depthWrite = mat.opacity > 0.7;
     }
   }
 
@@ -309,17 +338,21 @@ export function createNeck(panel, { levels, onOpenCard }) {
   }
 
   function focusLevel(id) {
-    const group = byLevel.get(id) || [];
+    const group = (byLevel.get(id) || []).filter((mesh) => mesh.userData.layer !== "outline");
     const box = new Box3();
     group.forEach((mesh) => box.expandByObject(mesh));
     if (box.isEmpty()) return;
     const center = box.getCenter(new Vector3());
-    const radius = Math.max(0.04, box.getSize(new Vector3()).length() * 0.55);
-    const dir = camera.position.clone().sub(controls.target);
-    if (dir.lengthSq() < 1e-6) dir.set(0.2, 0.05, 1);
+    const radius = Math.max(0.035, box.getSize(new Vector3()).length() * 0.5);
+    const dir = VIEWS[preset].clone().sub(TARGET);
+    if (dir.lengthSq() < 1e-6) dir.set(0.3, 0.08, 1);
     dir.normalize();
-    const dist = Math.max(0.28, radius / Math.tan((camera.fov * Math.PI) / 360) * 1.7);
-    look(center.clone().add(dir.multiplyScalar(dist)), center);
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const dist = Math.max(0.32, (radius / half) * 2.1);
+    const camPos = center.clone().add(dir.multiplyScalar(dist));
+    const target = center.clone();
+    target.y -= dist * half * 0.7;
+    look(camPos, target);
   }
 
   function select(id) {
@@ -328,22 +361,29 @@ export function createNeck(panel, { levels, onOpenCard }) {
     paintChips();
     const level = id ? levels.find((item) => item.id === id) : null;
     paintAnatomy(level);
+    const stage = panel.querySelector(".stage");
     if (!level) {
-      sheet.classList.remove("is-open", "is-dragging");
-      sheet.style.transform = "";
+      sheet.classList.remove("is-open", "is-dragging", "is-tall");
+      sheet.style.transform = "translateY(120%)";
       sheet.setAttribute("aria-hidden", "true");
+      stage.classList.remove("has-sheet");
       return;
     }
     fillSheet(level);
     sheet.classList.add("is-open");
+    sheet.style.transform = "none";
     sheet.setAttribute("aria-hidden", "false");
+    stage.classList.add("has-sheet");
+    panel.querySelector("#neck-menu").hidden = true;
+    panel.querySelector("#neck-settings").setAttribute("aria-expanded", "false");
     focusLevel(id);
   }
 
   function closeSheet() {
-    sheet.classList.remove("is-open", "is-dragging");
-    sheet.style.transform = "";
+    sheet.classList.remove("is-open", "is-dragging", "is-tall");
+    sheet.style.transform = "translateY(120%)";
     sheet.setAttribute("aria-hidden", "true");
+    panel.querySelector(".stage").classList.remove("has-sheet");
     selected = null;
     paintLevels();
     paintChips();
@@ -401,7 +441,7 @@ export function createNeck(panel, { levels, onOpenCard }) {
       scene.traverse((obj) => {
         const kind = obj.userData.layer;
         const match = layer === "vessel" ? kind === "artery" || kind === "vein" : kind === layer || (layer === "bone" && kind === "cartilage");
-        if (match) obj.visible = on;
+        if (match && !obj.userData.keepHidden) obj.visible = on;
       });
     });
   });
@@ -414,6 +454,13 @@ export function createNeck(panel, { levels, onOpenCard }) {
       });
       look(VIEWS[preset], TARGET);
     });
+  });
+  const menu = panel.querySelector("#neck-menu");
+  const settingsBtn = panel.querySelector("#neck-settings");
+  settingsBtn.addEventListener("click", () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
   });
   panel.querySelector("#neck-reset").addEventListener("click", () => {
     preset = "oblique";
@@ -435,7 +482,7 @@ export function createNeck(panel, { levels, onOpenCard }) {
   });
   grab.addEventListener("pointermove", (event) => {
     if (!draggingSheet) return;
-    const dy = Math.max(0, event.clientY - dragStart);
+    const dy = event.clientY - dragStart;
     sheet.style.transform = "translateY(" + dy + "px)";
     grab.dataset.drag = String(dy);
   });
@@ -445,8 +492,10 @@ export function createNeck(panel, { levels, onOpenCard }) {
     sheet.classList.remove("is-dragging");
     const dy = Number(grab.dataset.drag || 0);
     grab.dataset.drag = "0";
+    sheet.style.transform = "none";
     if (dy > 90) closeSheet();
-    else sheet.style.transform = "";
+    else if (dy < -40) sheet.classList.add("is-tall");
+    else if (dy > 48) sheet.classList.remove("is-tall");
   }
   grab.addEventListener("pointerup", endDrag);
   grab.addEventListener("pointercancel", endDrag);
@@ -456,31 +505,78 @@ export function createNeck(panel, { levels, onOpenCard }) {
     gltf.scene.traverse((obj) => {
       const layer = obj.userData.layer || (obj.name || "").split("_")[0];
       if (!obj.isMesh) return;
-      obj.castShadow = layer === "bone" || layer === "cartilage" || layer === "muscle";
-      obj.receiveShadow = layer !== "skin" && layer !== "level";
+      obj.castShadow = layer === "bone" || layer === "cartilage";
+      obj.receiveShadow = layer === "bone" || layer === "cartilage";
+      if (/Platysma/i.test(obj.name || "")) {
+        obj.visible = false;
+        obj.userData.keepHidden = true;
+      }
       if (layer === "level") {
         const levelId = obj.userData.level || obj.name.replace(/^level_/, "").replace(/\.(l|r)$/, "");
-        const color = new Color(COLORS[levelId] || 0x88a);
+        const color = new Color(COLORS[levelId] || 0x1565c0);
         const mat = new MeshPhysicalMaterial({
-          color, emissive: color, emissiveIntensity: 0.04, roughness: 0.35, metalness: 0.02,
-          transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 0.8,
+          color, emissive: color, emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.02,
+          transparent: true, opacity: 0.9, depthWrite: false, envMapIntensity: 1,
         });
         mat.userData.levelId = levelId;
-        mat.userData.goal = 0.42;
-        mat.userData.goalEmissive = 0.04;
+        mat.userData.goal = 0.9;
+        mat.userData.goalEmissive = 0.22;
         obj.material = mat;
         obj.userData.levelId = levelId;
+        obj.userData.layer = "level";
+        obj.renderOrder = 3;
         levelMats.push(mat);
         if (!byLevel.has(levelId)) byLevel.set(levelId, []);
         byLevel.get(levelId).push(obj);
+        obj.geometry.computeBoundingBox();
+        const center = obj.geometry.boundingBox.getCenter(new Vector3());
+        const shellGeo = obj.geometry.clone();
+        shellGeo.translate(-center.x, -center.y, -center.z);
+        const shellMat = new MeshBasicMaterial({
+          color, side: BackSide, transparent: true, opacity: 0.7, depthWrite: false,
+        });
+        shellMat.userData.levelId = levelId;
+        shellMat.userData.goal = 0.7;
+        const shell = new Mesh(shellGeo, shellMat);
+        shell.position.copy(center);
+        shell.scale.setScalar(1.08);
+        shell.userData.layer = "outline";
+        shell.userData.levelId = levelId;
+        shell.renderOrder = 2;
+        shell.userData.pendingParent = obj.parent;
+        outlineMats.push(shellMat);
+        obj.userData.shell = shell;
       } else {
         const key = (obj.name || "").replace(/^(bone|cartilage|muscle|artery|vein|gland|airway|skin)_/, "");
         const mat = layerMaterial(layer);
+        mat.userData.baseOpacity = mat.opacity;
         obj.material = mat;
         obj.userData.layer = layer;
+        anatomyMats.push(mat);
         if (key) byKey.set(key, mat);
       }
     });
+    gltf.scene.traverse((obj) => {
+      if (obj.userData.shell && obj.userData.shell.userData.pendingParent) {
+        obj.userData.shell.userData.pendingParent.add(obj.userData.shell);
+        delete obj.userData.shell.userData.pendingParent;
+      }
+    });
+    for (const [levelId, meshes] of byLevel) {
+      const box = new Box3();
+      meshes.forEach((mesh) => box.expandByObject(mesh));
+      const center = box.getCenter(new Vector3());
+      center.y += 0.012;
+      const el = document.createElement("div");
+      el.className = "level-tag";
+      el.textContent = levelId;
+      const color = COLORS[levelId] || 0x1565c0;
+      el.style.background = "#" + color.toString(16).padStart(6, "0");
+      const tag = new CSS2DObject(el);
+      tag.position.copy(center);
+      scene.add(tag);
+      labels.push({ id: levelId, el, obj: tag });
+    }
     scene.add(gltf.scene);
     applyTheme();
     panel.dataset.neckReady = "1";

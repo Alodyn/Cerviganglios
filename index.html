@@ -54,25 +54,31 @@
       <canvas id="neck-canvas" aria-label="Cuello en tres dimensiones. Un dedo gira, el pellizco acerca y dos dedos desplazan."></canvas>
       <p class="stage-note">Esquema orientativo, no apto para contornear. Límites según Grégoire et al., Radiother Oncol 2014.</p>
       <p class="stage-fallback" id="neck-fallback" hidden>No se ha podido mostrar el modelo en este dispositivo.</p>
+      <div id="neck-labels" class="neck-labels"></div>
       <div class="stage-dock">
-        <div class="neck-chips" id="neck-chips" role="radiogroup" aria-label="Elegir nivel"></div>
-        <div class="stage-tools">
+        <div id="neck-menu" class="neck-menu" hidden>
+          <p class="menu-label">Capas</p>
           <div class="layer-row" role="group" aria-label="Capas">
             <button type="button" data-layer="skin" aria-pressed="true">Piel</button>
             <button type="button" data-layer="muscle" aria-pressed="true">Músculos</button>
             <button type="button" data-layer="vessel" aria-pressed="true">Vasos</button>
             <button type="button" data-layer="bone" aria-pressed="true">Huesos</button>
           </div>
-          <div class="view-row">
-            <div class="segment" role="radiogroup" aria-label="Cámara">
-              <button type="button" role="radio" data-viewangle="front" aria-checked="false">Frontal</button>
-              <button type="button" role="radio" data-viewangle="oblique" aria-checked="true">Oblicua</button>
-              <button type="button" role="radio" data-viewangle="side" aria-checked="false">Lateral</button>
-            </div>
-            <button type="button" class="stage-reset" id="neck-reset" aria-label="Restablecer la vista">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2"></path><path d="M4.5 4.5V8H8"></path></svg>
-            </button>
+          <p class="menu-label">Vista</p>
+          <div class="segment" role="radiogroup" aria-label="Cámara">
+            <button type="button" role="radio" data-viewangle="front" aria-checked="false">Frontal</button>
+            <button type="button" role="radio" data-viewangle="oblique" aria-checked="true">Oblicua</button>
+            <button type="button" role="radio" data-viewangle="side" aria-checked="false">Lateral</button>
           </div>
+        </div>
+        <div class="neck-chips" id="neck-chips" role="radiogroup" aria-label="Elegir nivel"></div>
+        <div class="dock-bar">
+          <button type="button" class="stage-reset" id="neck-settings" aria-expanded="false" aria-controls="neck-menu" aria-label="Capas y vistas">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path><circle cx="8" cy="7" r="1.6" class="fill"></circle><circle cx="15" cy="12" r="1.6" class="fill"></circle><circle cx="10" cy="17" r="1.6" class="fill"></circle></svg>
+          </button>
+          <button type="button" class="stage-reset" id="neck-reset" aria-label="Restablecer la vista">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2"></path><path d="M4.5 4.5V8H8"></path></svg>
+          </button>
         </div>
       </div>
       <div class="sheet" id="neck-sheet" role="dialog" aria-modal="false" aria-hidden="true">
