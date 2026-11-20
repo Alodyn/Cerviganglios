@@ -1,7 +1,7 @@
 /* Cerviganglios — caché para consultar sin conexión.
    Al publicar cambios, sube el número de CACHE: el service worker
    nuevo sustituye la caché anterior y la próxima visita ya va actualizada. */
-const CACHE = "cerviganglios-v3";
+const CACHE = "cerviganglios-v4";
 
 const ASSETS = [
   "./index.html",

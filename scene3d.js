@@ -1,11 +1,15 @@
 import {
   ACESFilmicToneMapping,
   Box3,
+  BufferGeometry,
   Color,
   DirectionalLight,
   BackSide,
   DoubleSide,
+  Float32BufferAttribute,
   HemisphereLight,
+  Line,
+  LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -38,12 +42,24 @@ const PAIRS = [
   { id: "lm", axes: [["lateral", "Lateral"], ["medial", "Medial"]] },
 ];
 
-const TARGET = new Vector3(0, 1.44, 0.0);
+const TARGET = new Vector3(0, 1.45, 0.006);
 const VIEWS = {
-  oblique: new Vector3(0.34, 1.5, 0.86),
-  front: new Vector3(0, 1.48, 0.92),
-  side: new Vector3(0.92, 1.46, 0.08),
+  oblique: new Vector3(0.16, 1.5, 0.52),
+  front: new Vector3(0, 1.49, 0.54),
+  side: new Vector3(0.52, 1.48, -0.02),
 };
+const MAIN_LABELS = [
+  ["I", ["Ia", "Ib"]],
+  ["II", ["IIa", "IIb"]],
+  ["III", ["III"]],
+  ["IV", ["IVa", "IVb"]],
+  ["V", ["Va", "Vb", "Vc"]],
+  ["VI", ["VIa", "VIb"]],
+  ["VII", ["VIIa", "VIIb"]],
+  ["VIII", ["VIII"]],
+  ["IX", ["IX"]],
+  ["X", ["Xa", "Xb"]],
+];
 
 const HINTS = [
   [/apófisis transversa de c1|\bc1\b/i, ["Atlas (C1)"]],
@@ -223,23 +239,30 @@ export function createNeck(panel, { levels, onOpenCard }) {
   }
 
   function paintLevels() {
-    const hot = new Set(members(selected));
+    const hot = new Set(selected ? members(selected) : []);
     for (const mat of levelMats) {
-      const on = !selected || hot.has(mat.userData.levelId);
-      mat.userData.goal = !selected ? 0.9 : on ? 0.94 : 0.05;
-      mat.userData.goalEmissive = !selected ? 0.22 : on ? 0.75 : 0;
+      const on = hot.has(mat.userData.levelId);
+      const goal = !selected ? 0.92 : on ? 1 : 0.12;
+      const glow = !selected ? 0.28 : on ? 0.85 : 0;
+      mat.userData.goal = goal;
+      mat.userData.goalEmissive = glow;
+      mat.opacity = goal;
+      mat.emissiveIntensity = glow;
     }
     for (const mat of outlineMats) {
-      const on = !selected || hot.has(mat.userData.levelId);
-      mat.userData.goal = !selected ? 0.7 : on ? 1 : 0;
+      const on = hot.has(mat.userData.levelId);
+      const goal = !selected ? 0.85 : on ? 1 : 0;
+      mat.userData.goal = goal;
+      mat.opacity = goal;
     }
     for (const label of labels) {
-      const on = !selected || hot.has(label.id);
-      label.el.style.opacity = on ? "1" : "0";
+      const show = !selected ? label.kind === "main" : label.kind === "sub" && hot.has(label.id);
+      label.el.style.opacity = show ? "1" : "0";
+      label.line.visible = show;
     }
     for (const mat of anatomyMats) {
       const base = mat.userData.baseOpacity;
-      mat.opacity = selected ? Math.min(base, 0.16) : base;
+      mat.opacity = selected ? Math.min(base, 0.4) : base;
       mat.transparent = mat.opacity < 0.98;
       mat.depthWrite = mat.opacity > 0.7;
     }
@@ -338,20 +361,31 @@ export function createNeck(panel, { levels, onOpenCard }) {
   }
 
   function focusLevel(id) {
-    const group = (byLevel.get(id) || []).filter((mesh) => mesh.userData.layer !== "outline");
+    const group = members(id).flatMap((name) => byLevel.get(name) || []).filter((mesh) => mesh.userData.layer !== "outline");
     const box = new Box3();
     group.forEach((mesh) => box.expandByObject(mesh));
     if (box.isEmpty()) return;
     const center = box.getCenter(new Vector3());
-    const radius = Math.max(0.035, box.getSize(new Vector3()).length() * 0.5);
-    const dir = VIEWS[preset].clone().sub(TARGET);
-    if (dir.lengthSq() < 1e-6) dir.set(0.3, 0.08, 1);
-    dir.normalize();
+    const size = box.getSize(new Vector3());
+    const posterior = id === "V" || id === "Va" || id === "Vb" || id === "Vc";
     const half = Math.tan((camera.fov * Math.PI) / 360);
-    const dist = Math.max(0.32, (radius / half) * 2.1);
+    if (posterior) {
+      preset = "side";
+      panel.querySelectorAll("[data-viewangle]").forEach((button) => {
+        button.setAttribute("aria-checked", String(button.dataset.viewangle === "side"));
+      });
+      look(new Vector3(0.58, 1.5, -0.08), new Vector3(0.02, 1.45, 0.01));
+      return;
+    }
+    const from = VIEWS[preset];
+    const dir = from.clone().sub(TARGET);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0.04, 1);
+    dir.normalize();
+    const radius = Math.max(0.055, Math.max(size.x, size.y) * 0.7);
+    const dist = Math.max(0.36, (radius / half) * 1.45);
     const camPos = center.clone().add(dir.multiplyScalar(dist));
     const target = center.clone();
-    target.y -= dist * half * 0.7;
+    target.y -= dist * half * 0.72;
     look(camPos, target);
   }
 
@@ -554,6 +588,19 @@ export function createNeck(panel, { levels, onOpenCard }) {
         obj.userData.layer = layer;
         anatomyMats.push(mat);
         if (key) byKey.set(key, mat);
+        if (/Scapula|rib|Body of sternum/i.test(key)) {
+          obj.visible = false;
+          obj.userData.keepHidden = true;
+        }
+        if (/Frontal bone|Parietal bone|Occipital bone/.test(key)) {
+          obj.visible = false;
+          obj.userData.keepHidden = true;
+        } else if (/Temporal bone|Sphenoid bone|Zygomatic bone|Nasal bone|Maxilla|Ethmoid|Lacrimal|Palatine|Inferior nasal/.test(key)) {
+          mat.transparent = true;
+          mat.opacity = 0.35;
+          mat.depthWrite = false;
+          mat.userData.baseOpacity = 0.35;
+        }
       }
     });
     gltf.scene.traverse((obj) => {
@@ -562,20 +609,58 @@ export function createNeck(panel, { levels, onOpenCard }) {
         delete obj.userData.shell.userData.pendingParent;
       }
     });
+    const anchors = new Map();
     for (const [levelId, meshes] of byLevel) {
       const box = new Box3();
       meshes.forEach((mesh) => box.expandByObject(mesh));
-      const center = box.getCenter(new Vector3());
-      center.y += 0.012;
+      anchors.set(levelId, box.getCenter(new Vector3()));
+    }
+    const mains = MAIN_LABELS.map(([id, members]) => {
+      const pts = members.map((name) => anchors.get(name)).filter(Boolean);
+      if (!pts.length) return null;
+      const anchor = pts.reduce((acc, p) => acc.add(p), new Vector3()).multiplyScalar(1 / pts.length);
+      return { id, anchor, kind: "main" };
+    }).filter(Boolean).sort((a, b) => b.anchor.y - a.anchor.y);
+    for (let i = 1; i < mains.length; i++) {
+      const minY = mains[i - 1].anchor.y - 0.02;
+      if (mains[i].anchor.y > minY) mains[i].anchor = mains[i].anchor.clone();
+    }
+    const columnTop = 1.55;
+    const columnBottom = 1.4;
+    mains.forEach((item, index) => {
+      const y = columnTop - (mains.length === 1 ? 0 : (index / (mains.length - 1)) * (columnTop - columnBottom));
+      const pos = new Vector3(0.055, y, 0.02);
+      const swatch = COLORS[item.id] || COLORS[(MAIN_LABELS.find((group) => group[0] === item.id) || [, [item.id]])[1][0]] || 0x1565c0;
+      addTag(item.id, item.anchor, pos, "main", swatch);
+    });
+    for (const side of [1, -1]) {
+      const list = [...anchors.entries()]
+        .filter(([, anchor]) => (anchor.x >= 0 ? 1 : -1) === side)
+        .sort((a, b) => b[1].y - a[1].y);
+      let subCursor = null;
+      for (const [levelId, anchor] of list) {
+        const pos = anchor.clone();
+        pos.x += side * 0.04;
+        if (subCursor != null && pos.y > subCursor - 0.018) pos.y = subCursor - 0.018;
+        subCursor = pos.y;
+        addTag(levelId, anchor, pos, "sub", COLORS[levelId] || 0x1565c0);
+      }
+    }
+    paintLevels();
+    function addTag(id, anchor, pos, kind, color) {
       const el = document.createElement("div");
       el.className = "level-tag";
-      el.textContent = levelId;
-      const color = COLORS[levelId] || 0x1565c0;
+      el.textContent = id;
       el.style.background = "#" + color.toString(16).padStart(6, "0");
       const tag = new CSS2DObject(el);
-      tag.position.copy(center);
+      tag.position.copy(pos);
       scene.add(tag);
-      labels.push({ id: levelId, el, obj: tag });
+      const geo = new BufferGeometry();
+      geo.setAttribute("position", new Float32BufferAttribute([anchor.x, anchor.y, anchor.z, pos.x, pos.y, pos.z], 3));
+      const line = new Line(geo, new LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+      line.visible = kind === "main";
+      scene.add(line);
+      labels.push({ id, kind, el, line });
     }
     scene.add(gltf.scene);
     applyTheme();
