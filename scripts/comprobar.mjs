@@ -19,7 +19,7 @@ if (!LADDER_RULE.includes("hioides")) fail("falta la regla de la escalera");
 if (NOTES.length !== 6) fail("se esperaban 6 matices");
 
 const forbidden = ["drive." + "google", "Google " + "Drive", "pendiente de revisión", "Álex", "Grok " + "Bot"];
-const siteFiles = ["index.html", "styles.css", "app.js", "data.js", "sw.js", "manifest.webmanifest", "README.md"];
+const siteFiles = ["index.html", "styles.css", "app.js", "data.js", "scene3d.js", "sw.js", "manifest.webmanifest", "README.md"];
 for (const name of siteFiles) {
   const file = join(root, name);
   const text = readFileSync(file, "utf8");

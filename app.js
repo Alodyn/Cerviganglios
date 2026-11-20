@@ -309,6 +309,37 @@ function paintTable(list) {
   });
 }
 
+let neck = null;
+let neckPromise = null;
+
+function openCardFromNeck(id) {
+  state.sel = id;
+  state.view = "niveles";
+  render();
+  scrollTop();
+}
+
+function syncNeck() {
+  const on = state.view === "vista3d";
+  if (on && !neck && !neckPromise) {
+    neckPromise = import("./scene3d.bundle.js")
+      .then(({ createNeck }) => {
+        neck = createNeck(document.getElementById("panel-vista3d"), {
+          levels: LEVELS,
+          onOpenCard: openCardFromNeck,
+        });
+        neckPromise = null;
+        if (state.view === "vista3d") neck.setActive(true);
+      })
+      .catch((error) => {
+        neckPromise = null;
+        console.error(error);
+      });
+    return;
+  }
+  if (neck) neck.setActive(on);
+}
+
 function paintTabs() {
   document.querySelectorAll("[data-view-btn]").forEach((tab) => {
     const on = tab.dataset.viewBtn === state.view;
@@ -321,6 +352,7 @@ function paintTabs() {
     if (on) panel.removeAttribute("inert");
     else panel.setAttribute("inert", "");
   });
+  syncNeck();
 }
 
 function clearSearch() {

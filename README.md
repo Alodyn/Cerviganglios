@@ -1,6 +1,6 @@
 # Cerviganglios
 
-Consulta abierta, en español, de los niveles ganglionares de cabeza y cuello (Ia a Xb) según el consenso de Grégoire 2014. Reúne los seis límites de cada nivel para el estudio del contorneo. Funciona en el navegador, se puede instalar en el teléfono y, tras la primera visita, sigue disponible sin conexión.
+Consulta abierta, en español, de los niveles ganglionares de cabeza y cuello (Ia a Xb) según el consenso de Grégoire 2014. Reúne los seis límites de cada nivel para el estudio del contorneo. La pestaña 3D añade un esquema orientativo del cuello para situar cada nivel: no sirve para contornear. Funciona en el navegador, se puede instalar en el teléfono y, tras la primera visita, sigue disponible sin conexión.
 
 Publicada en [https://alodyn.github.io/Cerviganglios/](https://alodyn.github.io/Cerviganglios/).
 

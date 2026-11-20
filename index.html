@@ -28,7 +28,7 @@
   <div class="brand-row">
     <h1>Cerviganglios</h1>
     <p class="tagline">Grégoire 2014</p>
-    <p class="ver" id="ver">v1.0</p>
+    <p class="ver" id="ver">v1.1</p>
     <p class="offline" id="offline">Sin conexión</p>
   </div>
 
@@ -88,6 +88,34 @@
     <p class="fine">Toca un nivel para abrir su tarjeta.</p>
   </section>
 
+  <section class="panel" id="panel-vista3d" role="tabpanel" aria-labelledby="tab-vista3d">
+    <h2 class="vh">Esquema tridimensional</h2>
+    <div class="stage">
+      <canvas id="neck-canvas" aria-label="Esquema tridimensional del cuello. Arrastra para girar y pellizca para acercar."></canvas>
+      <p class="stage-note">Esquema orientativo, no apto para contornear. Límites según Grégoire et al., Radiother Oncol 2014.</p>
+      <p class="stage-fallback" id="neck-fallback" hidden>Este dispositivo no puede mostrar el esquema tridimensional.</p>
+      <div class="stage-dock">
+        <div class="neck-chips" id="neck-chips" role="radiogroup" aria-label="Elegir nivel"></div>
+        <div class="stage-tools">
+          <button type="button" class="stage-pill" id="neck-refs" aria-pressed="true">Referencias</button>
+          <div class="segment" id="neck-angle" role="radiogroup" aria-label="Orientación">
+            <button type="button" role="radio" data-angle="front" aria-checked="true">Frontal</button>
+            <button type="button" role="radio" data-angle="side" aria-checked="false">Lateral</button>
+          </div>
+          <button type="button" class="stage-reset" id="neck-reset" aria-label="Volver a la vista inicial">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2"></path><path d="M4.5 4.5V8H8"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet" id="neck-sheet" aria-hidden="true" role="dialog" aria-modal="false">
+        <div class="sheet-chrome" id="neck-grab">
+          <span class="sheet-grab"></span>
+        </div>
+        <div class="sheet-body" id="neck-sheet-body"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="panel" id="panel-escalera" role="tabpanel" aria-labelledby="tab-escalera">
     <h2>Escalera craneocaudal</h2>
     <p class="lede">Planos de arriba abajo y el cambio de nivel que marca cada uno.</p>
@@ -101,8 +129,8 @@
     <h2>Acerca de</h2>
     <p class="lede">Cerviganglios es una consulta para el estudio de los niveles ganglionares de cabeza y cuello, del Ia al Xb. Cada tarjeta reúne los seis límites del consenso de 2014 —craneal, caudal, anterior, posterior, lateral y medial— y los sitios en riesgo.</p>
     <dl class="facts">
-      <div><dt>Versión</dt><dd>1.0</dd></div>
-      <div><dt>Última actualización</dt><dd>12 de noviembre de 2026</dd></div>
+      <div><dt>Versión</dt><dd>1.1</dd></div>
+      <div><dt>Última actualización</dt><dd>20 de noviembre de 2026</dd></div>
     </dl>
 
     <h3>Fuente</h3>
@@ -131,7 +159,7 @@
   <footer class="site-footer">
     <p>Material de estudio, sin ánimo de lucro. No sustituye al atlas original —con sus imágenes— ni al juicio clínico.</p>
     <p><a href="https://doi.org/10.1016/j.radonc.2013.10.010" target="_blank" rel="noopener noreferrer">Grégoire V et al. Radiother Oncol 2014;110(1):172-181</a></p>
-    <p>Versión 1.0 · 12 de noviembre de 2026</p>
+    <p>Versión 1.1 · 20 de noviembre de 2026</p>
   </footer>
 </main>
 
@@ -143,6 +171,10 @@
   <button type="button" class="tab" id="tab-tabla" role="tab" data-view-btn="tabla" aria-selected="false" aria-controls="panel-tabla" tabindex="-1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"></rect><path d="M3.5 9.5h17M3.5 14.5h17M10 4v16"></path></svg>
     <span>Tabla</span>
+  </button>
+  <button type="button" class="tab" id="tab-vista3d" role="tab" data-view-btn="vista3d" aria-selected="false" aria-controls="panel-vista3d" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7.2 3.6v7.2L12 17.6 4.8 14V6.8L12 3.2z"></path><path d="M12 10.2V17.6M12 10.2L4.8 6.8M12 10.2l7.2-3.4"></path></svg>
+    <span>3D</span>
   </button>
   <button type="button" class="tab" id="tab-escalera" role="tab" data-view-btn="escalera" aria-selected="false" aria-controls="panel-escalera" tabindex="-1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.2v3.6M8 14.2v3.6M12 5h7M12 12h7M12 19h7"></path><circle class="fill" cx="8" cy="5" r="1.5"></circle><circle class="fill" cx="8" cy="12" r="1.5"></circle><circle class="fill" cx="8" cy="19" r="1.5"></circle></svg>
